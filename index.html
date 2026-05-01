@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCX Silver 5kg Strategy Analyzer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #f8fafc; --surf: #ffffff; --bord: #e2e8f0; --text: #0f172a; --mute: #64748b; --acc: #64748b; --up: #059669; --dn: #dc2626; }
+        [data-theme="dark"] { --bg: #0f172a; --surf: #1e293b; --bord: #334155; --text: #f1f5f9; --mute: #94a3b8; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 8px; font-size: 13px; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 2px solid var(--acc); padding-bottom: 6px; }
+        h1 { font-size: 16px; letter-spacing: -0.5px; }
+        .theme-btn { background: var(--surf); border: 1px solid var(--bord); color: var(--text); padding: 4px 8px; border-radius: 12px; font-size: 10px; font-weight: 700; cursor: pointer; }
+        .settings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 12px; }
+        .field { display: flex; flex-direction: column; }
+        .field label { font-size: 8px; color: var(--mute); font-weight: 700; text-transform: uppercase; margin-bottom: 2px; }
+        .field input { border: 1px solid var(--bord); padding: 4px; border-radius: 4px; font-size: 11px; background: var(--surf); color: var(--text); width: 100%; }
+        .table-box { width: 100%; background: var(--surf); border-radius: 6px; border: 1px solid var(--bord); margin-bottom: 12px; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th { font-size: 8px; color: var(--mute); padding: 6px 2px; text-align: left; border-bottom: 1px solid var(--bord); background: rgba(0,0,0,0.02); }
+        td { padding: 4px 2px; border-bottom: 1px dotted var(--bord); }
+        select, .row-input { width: 100%; border: 1px solid var(--bord); border-radius: 3px; padding: 4px 1px; font-size: 11px; font-family: 'Roboto Mono', monospace; background: var(--surf); color: var(--text); }
+        .c-type { width: 18%; } .c-strk { width: 22%; } .c-dir { width: 12%; } .c-lots { width: 14%; } .c-avg { width: 22%; } .c-del { width: 12%; text-align: center; }
+        .btn-del { color: var(--dn); font-weight: bold; background: none; border: none; font-size: 14px; cursor: pointer; }
+        .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-bottom: 8px; }
+        .btn { padding: 8px; border-radius: 4px; font-weight: 700; font-size: 11px; border: none; cursor: pointer; }
+        .b-add { background: var(--acc); color: white; } .b-sav { background: var(--up); color: white; } .b-clr { background: var(--dn); color: white; }
+        .b-run { background: var(--text); color: var(--bg); width: 100%; padding: 12px; margin-bottom: 12px; cursor: pointer; }
+        .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+        .card { background: var(--surf); padding: 8px; border-radius: 6px; border-left: 3px solid var(--acc); }
+        .card label { font-size: 8px; color: var(--mute); text-transform: uppercase; font-weight: 700; }
+        .card span { display: block; font-family: 'Roboto Mono', monospace; font-weight: 700; font-size: 12px; }
+        .be-card { grid-column: span 2; border-left-color: #3b82f6; }
+        .chart-box { background: var(--surf); border: 1px solid var(--bord); border-radius: 6px; padding: 4px; height: 200px; margin-bottom: 12px; }
+        .pnl-table-box { max-height: 250px; overflow-y: auto; background: var(--surf); border: 1px solid var(--bord); border-radius: 6px; }
+        .pnl-table { font-family: 'Roboto Mono', monospace; font-size: 11px; width: 100%; border-collapse: collapse; }
+        .pnl-table th { position: sticky; top: 0; z-index: 5; background: var(--surf); }
+        .pnl-table td { padding: 6px 8px; }
+        .txt-up { color: var(--up); font-weight: bold; }
+        .txt-dn { color: var(--dn); font-weight: bold; }
+    </style>
+</head>
+<body data-theme="light">
+<header>
+    <h1>SILVER 5KG <span>STRATEGY ANALYZER</span></h1>
+    <button class="theme-btn" onclick="toggleTheme()">THEME</button>
+</header>
+
+<div class="settings">
+    <div class="field"><label>Qty/Lot</label><input type="number" id="lotSize" value="5"></div>
+    <div class="field"><label>Step</label><input type="number" id="priceStep" value="250"></div>
+    <div class="field"><label>From</label><input type="number" id="rangeFrom" value="200000"></div>
+    <div class="field"><label>To</label><input type="number" id="rangeTo" value="300000"></div>
+</div>
+
+<div class="table-box">
+    <table>
+        <thead>
+            <tr><th class="c-type">TYPE</th><th class="c-strk">STRIKE</th><th class="c-dir">D</th><th class="c-lots">L</th><th class="c-avg">PRICE</th><th class="c-del"></th></tr>
+        </thead>
+        <tbody id="posBody"></tbody>
+    </table>
+</div>
+
+<div class="actions">
+    <button class="btn b-add" onclick="addRow()">ADD</button>
+    <button class="btn b-sav" onclick="save()">SAVE</button>
+    <button class="btn b-clr" onclick="clearAll()">CLEAR</button>
+</div>
+
+<button class="btn b-run" onclick="calculate()">CALCULATE PAYOFF</button>
+
+<div id="results" style="display:none">
+    <div class="results-grid">
+        <div class="card" style="border-color:var(--up)"><label>MAX PRO</label><span id="maxP" style="color:var(--up)"></span></div>
+        <div class="card" style="border-color:var(--dn)"><label>MAX LOS</label><span id="maxL" style="color:var(--dn)"></span></div>
+        <div class="card be-card"><label>BREAKEVEN POINTS</label><span id="bePoints" style="font-size:11px"></span></div>
+    </div>
+    <div class="chart-box"><canvas id="pnlChart"></canvas></div>
+    <div class="pnl-table-box">
+        <table class="pnl-table">
+            <thead><tr><th>PRICE</th><th>P&L (₹)</th><th>STATUS</th></tr></thead>
+            <tbody id="payoffTableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+let rowId = 0; let currentTheme = 'light'; let chartObj = null;
+
+function toggleTheme() {
+    currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+    document.body.setAttribute('data-theme', currentTheme);
+    if (chartObj) calculate();
+}
+
+function addRow(data) {
+    const id = rowId++;
+    const from = parseInt(document.getElementById('rangeFrom').value);
+    const to = parseInt(document.getElementById('rangeTo').value);
+    
+    const d = data || { strike: 250000, type: 'Fut', pos: 'long', lots: 1, avg: 250000 };
+    
+    let strikes = '';
+    // Generate strikes every 500 for the dropdown to keep it clean, but allowing manual range
+    for (let s = from; s <= to; s += 500) {
+        strikes += `<option value="${s}" ${s == d.strike ? 'selected' : ''}>${s}</option>`;
+    }
+
+    const tr = document.createElement('tr');
+    tr.id = `r_${id}`;
+    tr.innerHTML = `
+        <td class="c-type"><select id="t${id}"><option value="CE" ${d.type==='CE'?'selected':''}>CE</option><option value="PE" ${d.type==='PE'?'selected':''}>PE</option><option value="Fut" ${d.type==='Fut'?'selected':''}>Fut</option></select></td>
+        <td class="c-strk"><select id="s${id}">${strikes}</select></td>
+        <td class="c-dir"><select id="p${id}"><option value="long" ${d.pos==='long'?'selected':''}>B</option><option value="short" ${d.pos==='short'?'selected':''}>S</option></select></td>
+        <td class="c-lots"><input type="number" id="l${id}" value="${d.lots}" class="row-input"></td>
+        <td class="c-avg"><input type="number" id="a${id}" value="${d.avg}" class="row-input"></td>
+        <td class="c-del"><button class="btn-del" onclick="removeRow(${id})">✕</button></td>`;
+    document.getElementById('posBody').appendChild(tr);
+}
+
+function removeRow(id) { document.getElementById(`r_${id}`).remove(); }
+
+function clearAll() { 
+    if(confirm("Clear all positions?")) { 
+        document.getElementById('posBody').innerHTML = ''; 
+        save(); 
+        addRow(); 
+    } 
+}
+
+function save() {
+    const config = { 
+        s: { l: document.getElementById('lotSize').value, f: document.getElementById('rangeFrom').value, t: document.getElementById('rangeTo').value, st: document.getElementById('priceStep').value }, 
+        p: [] 
+    };
+    document.querySelectorAll('#posBody tr').forEach(tr => {
+        const id = tr.id.split('_')[1];
+        config.p.push({ 
+            t: document.getElementById('t'+id).value, 
+            s: document.getElementById('s'+id).value, 
+            d: document.getElementById('p'+id).value, 
+            l: document.getElementById('l'+id).value, 
+            a: document.getElementById('a'+id).value 
+        });
+    });
+    localStorage.setItem('silver_v5', JSON.stringify(config));
+}
+
+function calculate() {
+    const lotSize = parseFloat(document.getElementById('lotSize').value);
+    const from = parseFloat(document.getElementById('rangeFrom').value);
+    const to = parseFloat(document.getElementById('rangeTo').value);
+    const step = parseFloat(document.getElementById('priceStep').value);
+    const positions = [];
+    
+    document.querySelectorAll('#posBody tr').forEach(tr => {
+        const id = tr.id.split('_')[1];
+        positions.push({ 
+            t: document.getElementById('t'+id).value, 
+            s: parseFloat(document.getElementById('s'+id).value), 
+            d: document.getElementById('p'+id).value, 
+            l: parseInt(document.getElementById('l'+id).value), 
+            a: parseFloat(document.getElementById('a'+id).value) 
+        });
+    });
+
+    const data = [];
+    for (let px = from; px <= to; px += step) {
+        let total = 0;
+        positions.forEach(p => {
+            let payoff = 0; 
+            const isB = p.d === 'long';
+            if (p.t === 'Fut') {
+                payoff = isB ? (px - p.a) : (p.a - px);
+            } else if (p.t === 'CE') {
+                payoff = isB ? (Math.max(0, px - p.s) - p.a) : (p.a - Math.max(0, px - p.s));
+            } else {
+                payoff = isB ? (Math.max(0, p.s - px) - p.a) : (p.a - Math.max(0, p.s - px));
+            }
+            total += payoff * p.l * lotSize;
+        });
+        data.push({ x: px, y: total });
+    }
+
+    const bes = [];
+    for (let i = 0; i < data.length - 1; i++) {
+        if ((data[i].y <= 0 && data[i+1].y > 0) || (data[i].y >= 0 && data[i+1].y < 0)) {
+            bes.push("~" + data[i].x);
+        }
+    }
+
+    document.getElementById('maxP').innerText = `₹${Math.round(Math.max(...data.map(d=>d.y))).toLocaleString()}`;
+    document.getElementById('maxL').innerText = `₹${Math.round(Math.min(...data.map(d=>d.y))).toLocaleString()}`;
+    document.getElementById('bePoints').innerText = bes.length ? bes.join(', ') : 'None';
+    
+    const tbody = document.getElementById('payoffTableBody');
+    tbody.innerHTML = '';
+    data.forEach(d => {
+        tbody.innerHTML += `<tr><td>${d.x}</td><td class="${d.y>=0?'txt-up':'txt-dn'}">₹${Math.round(d.y).toLocaleString()}</td><td>${d.y>=0?'PROFIT':'LOSS'}</td></tr>`;
+    });
+
+    document.getElementById('results').style.display = 'block';
+    const ctx = document.getElementById('pnlChart').getContext('2d');
+    if (chartObj) chartObj.destroy();
+    
+    chartObj = new Chart(ctx, {
+        type: 'line',
+        data: { 
+            labels: data.map(d=>d.x), 
+            datasets: [{ 
+                data: data.map(d=>d.y), 
+                borderColor: currentTheme==='light'?'#0f172a':'#f1f5f9', 
+                borderWidth: 2, 
+                pointRadius: 0, 
+                fill: {target:'origin', above:'rgba(5,150,105,0.2)', below:'rgba(220,38,38,0.2)'}, 
+                tension: 0.2 
+            }] 
+        },
+        options: { 
+            responsive: true, 
+            maintainAspectRatio: false, 
+            plugins: { legend: { display: false } }, 
+            scales: { 
+                x: { grid: { display: false }, ticks: { font: { size: 8 }, color: currentTheme==='light'?'#64748b':'#94a3b8' } }, 
+                y: { ticks: { font: { size: 8 }, color: currentTheme==='light'?'#64748b':'#94a3b8', callback: v => '₹'+(v/1000).toFixed(0)+'k' } } 
+            } 
+        }
+    });
+}
+
+const sc = document.createElement('script');
+sc.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+sc.onload = () => {
+    const saved = localStorage.getItem('silver_v5');
+    if (saved) {
+        const c = JSON.parse(saved);
+        document.getElementById('lotSize').value = c.s.l; 
+        document.getElementById('rangeFrom').value = c.s.f; 
+        document.getElementById('rangeTo').value = c.s.t;
+        if(c.s.st) document.getElementById('priceStep').value = c.s.st;
+        c.p.forEach(p => addRow({ type: p.t, strike: p.s, pos: p.d, lots: p.l, avg: p.a }));
+    } else { 
+        addRow(); 
+    }
+};
+document.head.appendChild(sc);
+</script>
+</body>
+</html>
